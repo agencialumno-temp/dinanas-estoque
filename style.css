@@ -1,0 +1,304 @@
+:root {
+  --bg-escuro: #0b0a09;
+  --card-escuro: #181512;
+  --borda-bronze: #8c5e2b;
+  --dourado: #c99252;
+  --dourado-claro: #f5d49b;
+  --texto-claro: #faf5ec;
+  --texto-suave: #b9aa97;
+  --verde: #2e8b57;
+  --vermelho: #c94a4a;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-escuro);
+  color: var(--texto-claro);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 600px;
+  margin: 0 auto;
+  border-left: 1px solid #241f1a;
+  border-right: 1px solid #241f1a;
+  background: var(--bg-escuro);
+}
+
+/* Tela de PIN */
+.pin-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 10, 9, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.pin-overlay.oculto {
+  display: none;
+}
+
+.pin-card {
+  width: 100%;
+  max-width: 320px;
+  background: var(--card-escuro);
+  border: 1px solid var(--borda-bronze);
+  border-radius: 16px;
+  padding: 28px 22px;
+  text-align: center;
+}
+
+.logo-badge {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  border: 2px solid var(--dourado);
+  color: var(--dourado-claro);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 1px;
+}
+
+.pin-card h2 {
+  color: var(--dourado-claro);
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+
+.pin-card p {
+  color: var(--texto-suave);
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+.pin-card input {
+  width: 100%;
+  padding: 12px;
+  text-align: center;
+  font-size: 20px;
+  letter-spacing: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--borda-bronze);
+  background: var(--bg-escuro);
+  color: var(--dourado-claro);
+  margin-bottom: 12px;
+  outline: none;
+}
+
+.pin-card button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--dourado-claro), var(--dourado));
+  color: var(--bg-escuro);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.pin-erro {
+  display: block;
+  margin-top: 10px;
+  color: #ff7b7b;
+  font-size: 12px;
+  min-height: 16px;
+}
+
+/* Cabeçalho */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--card-escuro);
+  border-bottom: 1px solid #2b231b;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid var(--dourado);
+  color: var(--dourado-claro);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.header h1 {
+  font-size: 15px;
+  color: var(--dourado-claro);
+}
+
+.status {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--borda-bronze);
+  background: transparent;
+  color: var(--dourado-claro);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Barra de atalhos */
+.atalhos {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  background: #12100e;
+  border-bottom: 1px solid #241f1a;
+}
+
+.atalhos button {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--borda-bronze);
+  background: var(--card-escuro);
+  color: var(--dourado-claro);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Chat */
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.msg {
+  max-width: 86%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.msg.bot {
+  align-self: flex-start;
+  background: var(--card-escuro);
+  border: 1px solid #30261d;
+  border-bottom-left-radius: 4px;
+}
+
+.msg.user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, var(--dourado-claro), var(--dourado));
+  color: var(--bg-escuro);
+  font-weight: 500;
+  border-bottom-right-radius: 4px;
+}
+
+.opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.btn-opcao {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--borda-bronze);
+  background: #211c17;
+  color: var(--dourado-claro);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.acoes-confirm {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.btn-confirmar,
+.btn-cancelar {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-confirmar {
+  background: var(--verde);
+  color: #fff;
+}
+
+.btn-cancelar {
+  background: #332a23;
+  color: var(--texto-claro);
+}
+
+/* Barra de digitação */
+.input-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--card-escuro);
+  border-top: 1px solid #2b231b;
+}
+
+.input-bar input {
+  flex: 1;
+  padding: 11px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--borda-bronze);
+  background: var(--bg-escuro);
+  color: var(--texto-claro);
+  font-size: 14px;
+  outline: none;
+}
+
+.input-bar button {
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, var(--dourado-claro), var(--dourado));
+  color: var(--bg-escuro);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}

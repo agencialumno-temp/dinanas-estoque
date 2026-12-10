@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dinanas • Estoque</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Tela de PIN -->
+  <div id="pin-overlay" class="pin-overlay">
+    <div class="pin-card">
+      <div class="logo-badge">DA</div>
+      <h2>Dinanas Estoque</h2>
+      <p>Digite o PIN de acesso para continuar</p>
+      <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off" />
+      <button id="pin-btn" type="button">Entrar</button>
+      <span id="pin-erro" class="pin-erro"></span>
+    </div>
+  </div>
+
+  <!-- App Principal -->
+  <div class="app">
+    <header class="header">
+      <div class="header-left">
+        <div class="avatar">DA</div>
+        <div>
+          <h1>Dinanas • Estoque</h1>
+          <span id="status-texto" class="status">Carregando produtos...</span>
+        </div>
+      </div>
+      <button id="btn-atualizar" class="btn-icon" title="Atualizar planilha">↻</button>
+    </header>
+
+    <div class="atalhos">
+      <button type="button" data-cmd="resumo">📊 Resumo</button>
+      <button type="button" data-cmd="acabando">⚠️ Acabando</button>
+      <button type="button" data-cmd="zerados">❌ Zerados</button>
+      <button type="button" data-cmd="ajuda">❓ Ajuda</button>
+    </div>
+
+    <main id="chat" class="chat"></main>
+
+    <form id="form-chat" class="input-bar">
+      <input
+        id="msg-input"
+        type="text"
+        placeholder="Ex: vendi 2 lip oil, chegou 5 base..."
+        autocomplete="off"
+      />
+      <button id="btn-enviar" type="submit">Enviar</button>
+    </form>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
