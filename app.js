@@ -62,7 +62,7 @@ formEl.addEventListener("submit", (e) => {
 });
 
 // === COMUNICAÇÃO COM GOOGLE SHEETS ===
-async function carregarProdutos(primeiraVez) {
+async function carregarProdutos(primeiraVez, silencioso = false) {
   statusEl.textContent = "Sincronizando planilha...";
   try {
     const res = await fetch(API_URL);
@@ -72,9 +72,17 @@ async function carregarProdutos(primeiraVez) {
     produtos = data.produtos || [];
     statusEl.textContent = `${produtos.length} produtos conectados`;
 
+    if (silencioso) return;
+
     if (primeiraVez) {
       adicionarMensagem(
-        `Olá, Ana! ✨ Estou conectado à sua planilha (${produtos.length} itens).\n\nVocê pode digitar coisas como:\n• "vendi 2 lip oil"\n• "entrou 5 base melana"\n• "quanto tem de bruma?"\n• "mudar preço pó banana para 12"\n• "acabando"`,
+        `Olá, Ana! ✨ Estou conectado à sua planilha (${produtos.length} itens).\n\n` +
+          `Exemplos do que você pode digitar:\n` +
+          `• "vendi 2 lip oil"\n` +
+          `• "comprei mais 5 base melana"\n` +
+          `• "novo Rexona preco 15 qtd 5"\n` +
+          `• "quanto tem de bruma?"\n` +
+          `• "mudar preço pó banana para 12"`,
         "bot"
       );
     } else {
@@ -124,6 +132,13 @@ function formatarMoeda(valor) {
   });
 }
 
+function capitalizar(str) {
+  return str
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
+}
+
 function buscarProdutos(termo) {
   const stopWords = new Set(["de", "da", "do", "das", "dos", "para", "com", "em", "e", "a", "o"]);
   const palavras = normalizar(termo)
@@ -132,7 +147,6 @@ function buscarProdutos(termo) {
 
   if (palavras.length === 0) return [];
 
-  // 1. Tenta achar produtos que contenham TODAS as palavras
   let exatos = produtos.filter((p) => {
     const nome = normalizar(p.produto);
     return palavras.every((pal) => nome.includes(pal));
@@ -140,7 +154,6 @@ function buscarProdutos(termo) {
 
   if (exatos.length > 0) return exatos;
 
-  // 2. Fallback: produtos que contenham pelo menos uma palavra
   return produtos.filter((p) => {
     const nome = normalizar(p.produto);
     return palavras.some((pal) => nome.includes(pal));
@@ -154,11 +167,12 @@ function processarMensagem(textoOriginal) {
   if (texto === "ajuda" || texto === "help") {
     adicionarMensagem(
       `📌 Comandos que eu entendo:\n\n` +
-        `1. Registrar venda (saída):\n"vendi 2 lip oil"\n"saiu 1 body splash belo charme"\n\n` +
-        `2. Repor estoque (entrada):\n"entrou 10 agua micelar"\n"chegou 5 base melana"\n\n` +
-        `3. Consultar item:\n"quanto tem de bruma"\n"preço perfume arabe"\n\n` +
-        `4. Mudar preço:\n"mudar preço pó banana para 12"\n\n` +
-        `5. Relatórios rápidos:\n"resumo", "acabando", "zerados"`,
+        `1. Registrar venda (saída):\n"vendi 2 lip oil"\n"vendi mais 1 body splash"\n\n` +
+        `2. Repor estoque (entrada):\n"entrou 10 agua micelar"\n"comprei mais 5 base melana"\n\n` +
+        `3. Cadastrar produto novo:\n"novo Rexona preco 15 qtd 5"\n"cadastrar Desodorante Rexona 15 5"\n\n` +
+        `4. Consultar item:\n"quanto tem de bruma"\n"preço perfume arabe"\n\n` +
+        `5. Mudar preço:\n"mudar preço pó banana para 12"\n\n` +
+        `6. Relatórios rápidos:\n"resumo", "acabando", "zerados"`,
       "bot"
     );
     return;
@@ -200,8 +214,37 @@ function processarMensagem(textoOriginal) {
     return;
   }
 
-  // Mudar preço: "mudar preco X para 15" ou "preco X para 15"
-  const matchPreco = texto.match(/(?:mudar|alterar|atualizar)?\s*preco\s+(?:de\s+|do\s+|da\s+)?(.+?)\s+(?:para|por|=)\s+(\d+(?:[.,]\d+)?)/);
+  // Novo produto: "novo Rexona preco 15 qtd 5" ou "cadastrar Rexona 15 5"
+  const matchNovo = texto.match(
+    /^(?:novo produto|novo|cadastrar|criar)\s+(.+?)(?:\s+(?:preco|valor|r\$)\s*(\d+(?:[.,]\d+)?))?(?:\s+(?:qtd|quantidade|estoque)\s*(\d+))?$/
+  );
+  if (matchNovo && (texto.includes("preco") || texto.includes("valor") || texto.includes("qtd") || texto.startsWith("novo ") || texto.startsWith("cadastrar "))) {
+    // Tenta também o formato curto: "novo Rexona 15 5"
+    const matchCurto = texto.match(/^(?:novo produto|novo|cadastrar|criar)\s+(.+?)\s+(\d+(?:[.,]\d+)?)\s+(\d+)$/);
+    if (matchCurto && !texto.includes("preco") && !texto.includes("qtd")) {
+      const nome = capitalizar(matchCurto[1]);
+      const preco = parseFloat(matchCurto[2].replace(",", "."));
+      const qtd = parseInt(matchCurto[3], 10);
+      confirmarNovoProduto(nome, preco, qtd);
+      return;
+    }
+
+    const nome = capitalizar(matchNovo[1]);
+    const preco = matchNovo[2] ? parseFloat(matchNovo[2].replace(",", ".")) : null;
+    const qtd = matchNovo[3] ? parseInt(matchNovo[3], 10) : 0;
+
+    if (preco === null) {
+      pedirDadosNovoProduto(nome, qtd);
+    } else {
+      confirmarNovoProduto(nome, preco, qtd);
+    }
+    return;
+  }
+
+  // Mudar preço: "mudar preco X para 15"
+  const matchPreco = texto.match(
+    /(?:mudar|alterar|atualizar)?\s*preco\s+(?:de\s+|do\s+|da\s+)?(.+?)\s+(?:para|por|=)\s+(\d+(?:[.,]\d+)?)/
+  );
   if (matchPreco) {
     const termo = matchPreco[1];
     const novoPreco = parseFloat(matchPreco[2].replace(",", "."));
@@ -209,8 +252,10 @@ function processarMensagem(textoOriginal) {
     return;
   }
 
-  // Saída: "vendi 2 lip oil" | "saiu 3 base" | "-2 bruma"
-  const matchSaida = texto.match(/^(?:vendi|venda|saiu|saida|tirar|baixa|-)\s*(\d+)\s+(?:de\s+|do\s+|da\s+|un\s+|unidades\s+de\s+)?(.+)/);
+  // Saída: "vendi 2 lip oil" | "vendi mais 2..." | "saiu 3..."
+  const matchSaida = texto.match(
+    /^(?:vendi|venda|saiu|saida|tirei|tirar|baixa|-)\s*(?:mais\s+)?(\d+)\s+(?:unid(?:ade)?s?\s+(?:de\s+)?|un\s+(?:de\s+)?|de\s+|do\s+|da\s+)?(.+)/
+  );
   if (matchSaida) {
     const qtd = parseInt(matchSaida[1], 10);
     const termo = matchSaida[2];
@@ -218,16 +263,21 @@ function processarMensagem(textoOriginal) {
     return;
   }
 
-  // Entrada: "entrou 5 lip oil" | "chegou 10 base" | "+5 bruma"
-  const matchEntrada = texto.match(/^(?:entrou|entrada|chegou|comprei|adicionar|add|repor|\+)\s*(\d+)\s+(?:de\s+|do\s+|da\s+|un\s+|unidades\s+de\s+)?(.+)/);
+  // Entrada: "entrou 5..." | "comprei mais 5..." | "chegou 10..."
+  const matchEntrada = texto.match(
+    /^(?:entrou|entrada|chegou|chegaram|comprei|adicionei|adicionar|add|repor|\+)\s*(?:mais\s+)?(\d+)\s+(?:unid(?:ade)?s?\s+(?:de\s+)?|un\s+(?:de\s+)?|de\s+|do\s+|da\s+)?(.+)/
+  );
   if (matchEntrada) {
     const qtd = parseInt(matchEntrada[1], 10);
     const termo = matchEntrada[2];
-    escolherProdutoEExecutar(termo, (prod) => confirmarAcao("entrada", prod, qtd));
+    escolherProdutoEExecutar(termo, (prod) => confirmarAcao("entrada", prod, qtd), {
+      permitirCadastro: true,
+      qtdInicial: qtd,
+    });
     return;
   }
 
-  // Consulta simples: remove palavras de pergunta e busca o produto
+  // Consulta simples
   const termoLimpo = texto
     .replace(/^(quanto tem de|quanto tem|tem|estoque de|estoque|preco de|preco|valor de|valor|ver)\s+/g, "")
     .replace(/\?/g, "")
@@ -235,10 +285,23 @@ function processarMensagem(textoOriginal) {
 
   const encontrados = buscarProdutos(termoLimpo);
   if (encontrados.length === 0) {
-    adicionarMensagem(
-      `Não encontrei nenhum produto parecido com "${textoOriginal}".\nTente digitar só uma parte do nome (ex: "lip oil" ou "melana").`,
+    const msgEl = adicionarMensagem(
+      `Não encontrei nenhum produto parecido com "${textoOriginal}".`,
       "bot"
     );
+    const opcoesDiv = document.createElement("div");
+    opcoesDiv.className = "opcoes";
+    const btnNovo = document.createElement("button");
+    btnNovo.type = "button";
+    btnNovo.className = "btn-opcao";
+    btnNovo.textContent = `➕ Cadastrar "${capitalizar(termoLimpo)}" como novo produto`;
+    btnNovo.addEventListener("click", () => {
+      opcoesDiv.remove();
+      pedirDadosNovoProduto(capitalizar(termoLimpo), 0);
+    });
+    opcoesDiv.appendChild(btnNovo);
+    msgEl.appendChild(opcoesDiv);
+    rolarChat();
     return;
   }
 
@@ -250,10 +313,26 @@ function processarMensagem(textoOriginal) {
   adicionarMensagem(`🔎 Encontrei:\n\n${resposta}`, "bot");
 }
 
-function escolherProdutoEExecutar(termo, callback) {
+function escolherProdutoEExecutar(termo, callback, opcoes = {}) {
   const encontrados = buscarProdutos(termo);
   if (encontrados.length === 0) {
-    adicionarMensagem(`Não encontrei nenhum produto com "${termo}".`, "bot");
+    const msgEl = adicionarMensagem(`Não encontrei nenhum produto com "${termo}".`, "bot");
+
+    if (opcoes.permitirCadastro) {
+      const opcoesDiv = document.createElement("div");
+      opcoesDiv.className = "opcoes";
+      const btnNovo = document.createElement("button");
+      btnNovo.type = "button";
+      btnNovo.className = "btn-opcao";
+      btnNovo.textContent = `➕ Cadastrar "${capitalizar(termo)}" (${opcoes.qtdInicial || 0} un.)`;
+      btnNovo.addEventListener("click", () => {
+        opcoesDiv.remove();
+        pedirDadosNovoProduto(capitalizar(termo), opcoes.qtdInicial || 0);
+      });
+      opcoesDiv.appendChild(btnNovo);
+      msgEl.appendChild(opcoesDiv);
+      rolarChat();
+    }
     return;
   }
 
@@ -280,6 +359,60 @@ function escolherProdutoEExecutar(termo, callback) {
 
   msgEl.appendChild(opcoesDiv);
   rolarChat();
+}
+
+function pedirDadosNovoProduto(nome, qtdPadrao = 0) {
+  const msgEl = adicionarMensagem(`📦 Cadastrar novo produto:\n${nome}\n\nInforme o preço de venda e a quantidade:`, "bot");
+
+  const box = document.createElement("div");
+  box.className = "opcoes";
+  box.innerHTML = `
+    <input type="number" step="0.01" min="0" placeholder="Preço (ex: 15.00)" class="novo-preco" style="padding:8px;border-radius:8px;border:1px solid #8c5e2b;background:#0b0a09;color:#faf5ec;width:100%;" />
+    <input type="number" min="0" value="${qtdPadrao}" placeholder="Quantidade inicial" class="novo-qtd" style="padding:8px;border-radius:8px;border:1px solid #8c5e2b;background:#0b0a09;color:#faf5ec;width:100%;" />
+    <div class="acoes-confirm">
+      <button type="button" class="btn-confirmar">Cadastrar</button>
+      <button type="button" class="btn-cancelar">Cancelar</button>
+    </div>
+  `;
+
+  const inputPreco = box.querySelector(".novo-preco");
+  const inputQtd = box.querySelector(".novo-qtd");
+  const btnOk = box.querySelector(".btn-confirmar");
+  const btnCancel = box.querySelector(".btn-cancelar");
+
+  btnCancel.addEventListener("click", () => {
+    box.remove();
+    adicionarMensagem("Cadastro cancelado.", "bot");
+  });
+
+  btnOk.addEventListener("click", async () => {
+    const preco = parseFloat(inputPreco.value.replace(",", ".")) || 0;
+    const qtd = parseInt(inputQtd.value, 10) || 0;
+    box.remove();
+    await confirmarNovoProduto(nome, preco, qtd);
+  });
+
+  msgEl.appendChild(box);
+  rolarChat();
+}
+
+async function confirmarNovoProduto(nome, preco, qtd) {
+  adicionarMensagem(`⏳ Cadastrando "${nome}" (${formatarMoeda(preco)} | ${qtd} un.)...`, "bot");
+  const resp = await enviarAcao({
+    acao: "novo_produto",
+    produto: nome,
+    preco: preco,
+    quantidade: qtd,
+    estoque_minimo: 2,
+  });
+
+  if (!resp || !resp.ok) {
+    adicionarMensagem(`❌ Erro ao cadastrar: ${resp ? resp.erro : "Sem resposta"}`, "bot");
+    return;
+  }
+
+  adicionarMensagem(`✅ ${resp.mensagem}`, "bot");
+  await carregarProdutos(false, true);
 }
 
 function confirmarAcao(acao, prod, qtd, novoPreco = null) {
